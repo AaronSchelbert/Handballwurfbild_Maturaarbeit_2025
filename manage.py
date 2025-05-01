@@ -20,3 +20,8 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+from core.models import Verein
+Verein.objects.create(name="KTV Muotathal")
+Verein.objects.create(name="HC KTV Altdorf")
+Verein.objects.create(name="HC Goldau")
