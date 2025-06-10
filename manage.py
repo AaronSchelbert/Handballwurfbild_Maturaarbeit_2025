@@ -6,7 +6,7 @@ import sys
 
 def main():
     """Run administrative tasks."""
-    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'mysite.settings')
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'handballwurfbild.settings')
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:
@@ -20,8 +20,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-
-from core.models import Verein
-Verein.objects.create(name="KTV Muotathal")
-Verein.objects.create(name="HC KTV Altdorf")
-Verein.objects.create(name="HC Goldau")
