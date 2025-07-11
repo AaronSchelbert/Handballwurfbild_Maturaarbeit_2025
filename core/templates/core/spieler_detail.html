@@ -1,0 +1,15 @@
+<h1>{{ spieler.vorname }} {{ spieler.nachname }}</h1>
+
+<h2>Teams:</h2>
+<ul>
+  {% for team in spieler.teams.all %}
+    <li>
+      <a href="{% url 'team_detail' team.pk %}">
+        {{ team.name }}
+      </a>
+      ({{ team.verein.name }})
+    </li>
+  {% endfor %}
+</ul>
+
+<a href="{% url 'index' %}">Zurück zur Startseite</a>

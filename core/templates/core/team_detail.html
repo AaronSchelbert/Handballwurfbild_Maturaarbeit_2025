@@ -1,0 +1,17 @@
+<h1>{{ team.name }}</h1>
+<h2>Verein: {{ team.verein.name }}</h2>
+
+<h3>Spieler in diesem Team:</h3>
+<ul>
+  {% for s in spieler %}
+    <li>
+      <a href="{% url 'spieler_detail' s.pk %}">
+        {{ s.vorname }} {{ s.nachname }}
+      </a>
+    </li>
+  {% empty %}
+    <li>Keine Spieler vorhanden.</li>
+  {% endfor %}
+</ul>
+
+<a href="{% url 'vereins_detail' team.verein.pk %}">← Zurück zum Verein</a>

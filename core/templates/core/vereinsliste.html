@@ -9,7 +9,9 @@
     {% if vereine %}
         <ul>
             {% for verein in vereine %}
-                <li>{{ verein.name }}</li>
+                <li>
+                    <a href="{% url 'vereins_detail' verein.pk %}">{{ verein.name }}</a>
+                </li>
             {% endfor %}
         </ul>
     {% else %}

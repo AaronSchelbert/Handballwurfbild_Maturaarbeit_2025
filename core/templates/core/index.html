@@ -12,18 +12,14 @@
         <button type="submit">Suchen</button>
     </form>
 
-    {% if spielersuche %}
-        <p>Ergebnisse für Spieler: <strong>{{ spielersuche }}</strong></p>
-    {% endif %}
-
     <h2>Verein suchen</h2>
     <form method="get">
         <input type="text" name="vereinsuche" placeholder="Vereinsname eingeben" />
         <button type="submit">Suchen</button>
     </form>
 
-    {% if vereinsuche %}
-        <p>Ergebnisse für Verein: <strong>{{ vereinsuche }}</strong></p>
+    {% if fehler %}
+        <p style="color: red;">{{ fehler }}</p>
     {% endif %}
 
     <hr />
