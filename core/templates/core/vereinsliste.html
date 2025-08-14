@@ -1,23 +1,18 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Vereinsliste - Handballwurfbild</title>
-</head>
-<body>
-    <h1>Vereinsliste</h1>
+{% extends 'base.html' %}
+{% block content %}
+<h1>Vereinsliste</h1>
 
-    {% if vereine %}
-        <ul>
-            {% for verein in vereine %}
-                <li>
-                    <a href="{% url 'vereins_detail' verein.pk %}">{{ verein.name }}</a>
-                </li>
-            {% endfor %}
-        </ul>
-    {% else %}
-        <p>Keine Vereine gefunden.</p>
-    {% endif %}
+{% if vereine %}
+    <ul>
+        {% for verein in vereine %}
+            <li>
+                <a href="{% url 'vereins_detail' verein.pk %}">{{ verein.name }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p>Keine Vereine gefunden.</p>
+{% endif %}
 
-    <a href="{% url 'index' %}">Zurück zur Startseite</a>
-</body>
-</html>
+<a href="{% url 'index' %}">Zurück zur Startseite</a>
+{% endblock %}

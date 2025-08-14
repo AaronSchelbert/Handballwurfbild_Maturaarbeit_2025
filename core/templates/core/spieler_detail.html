@@ -1,3 +1,5 @@
+{% extends 'base.html' %}
+{% block content %}
 <h1>{{ spieler.vorname }} {{ spieler.nachname }}</h1>
 
 <h2>Teams:</h2>
@@ -12,4 +14,31 @@
   {% endfor %}
 </ul>
 
+<h2>Alle Schüsse (Würfe) des Spielers</h2>
+<ul>
+  {% for wurf in wuerfe %}
+    <li>
+      {{ wurf.session }} | Trikotnummer: {{ wurf.trikotnummer }} |
+      {% if wurf.treffer %}Treffer{% else %}Fehlschuss{% endif %} bei ({{ wurf.x }}, {{ wurf.y }})
+    </li>
+  {% empty %}
+    <li>Keine Schüsse vorhanden.</li>
+  {% endfor %}
+</ul>
+
+<h2>Schusskarte (alle Schüsse)</h2>
+<svg viewBox="0 0 300 200" width="300" height="200" style="border:1px solid #888; background:#f8f8f8;">
+  <rect x="0" y="0" width="300" height="200" fill="#e0e0e0" stroke="#333" stroke-width="3"/>
+  {% for wurf in wuerfe_svg %}
+    {% if wurf.wurfposition == 'penalty' %}
+      <text x="{{ wurf.svg_x|floatformat:0 }}" y="{{ wurf.svg_y|floatformat:0 }}" text-anchor="middle" alignment-baseline="middle" font-size="16" font-weight="bold" fill="{% if wurf.treffer %}#28a745{% else %}#dc3545{% endif %}" stroke="#222" stroke-width="1">P<title>{{ wurf.session }} | Trikotnummer: {{ wurf.trikotnummer }} | ({{ wurf.x }}, {{ wurf.y }}) | Penalty</title></text>
+    {% elif wurf.wurfposition == 'sechsmeter' %}
+      <text x="{{ wurf.svg_x|floatformat:0 }}" y="{{ wurf.svg_y|floatformat:0 }}" text-anchor="middle" alignment-baseline="middle" font-size="16" font-weight="bold" fill="{% if wurf.treffer %}#28a745{% else %}#dc3545{% endif %}" stroke="#222" stroke-width="1">6<title>{{ wurf.session }} | Trikotnummer: {{ wurf.trikotnummer }} | ({{ wurf.x }}, {{ wurf.y }}) | 6-Meter</title></text>
+    {% else %}
+      <text x="{{ wurf.svg_x|floatformat:0 }}" y="{{ wurf.svg_y|floatformat:0 }}" text-anchor="middle" alignment-baseline="middle" font-size="16" font-weight="bold" fill="{% if wurf.treffer %}#28a745{% else %}#dc3545{% endif %}" stroke="#222" stroke-width="1">D<title>{{ wurf.session }} | Trikotnummer: {{ wurf.trikotnummer }} | ({{ wurf.x }}, {{ wurf.y }}) | Distanzschuss</title></text>
+    {% endif %}
+  {% endfor %}
+</svg>
+
 <a href="{% url 'index' %}">Zurück zur Startseite</a>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h2>Session abgeschlossen</h2>
+    <p>Alle Würfe wurden gespeichert.</p>
+    <h3>Übersicht:</h3>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Werfer</th>
+                <th>Trikotnummer</th>
+                <th>Position</th>
+                <th>X</th>
+                <th>Y</th>
+                <th>Treffer</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for wurf in wuerfe %}
+            <tr>
+                <td>{{ wurf.spieler }}</td>
+                <td>{{ wurf.trikotnummer }}</td>
+                <td>{{ wurf.wurfposition }}</td>
+                <td>{{ wurf.x }}</td>
+                <td>{{ wurf.y }}</td>
+                <td>{% if wurf.treffer %}Treffer{% else %}Fehlschuss{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <a href="/">Zurück zur Startseite</a>
+</div>
+{% endblock %}

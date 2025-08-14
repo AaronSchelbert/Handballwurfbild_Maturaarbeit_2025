@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Wurfbild starten</h2>
+<form method="post" id="start-form">
+  {% csrf_token %}
+  <p>{{ form.name.label_tag }} {{ form.name }}</p>
+  <p>{{ form.datum.label_tag }} {{ form.datum }}</p>
+  <p>{{ form.verein.label_tag }} {{ form.verein }}</p>
+  <p>{{ form.team.label_tag }} {{ form.team }}</p>
+  <button type="submit">Weiter</button>
+</form>
+<script>
+  // Wenn Verein geändert wird, Formular automatisch abschicken (ohne Button)
+  document.getElementById('id_verein').addEventListener('change', function() {
+    document.getElementById('start-form').submit();
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,205 @@
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.views import View
+from django import forms
+from .models import Verein, Team, Spieler, WurfbildSession, WurfbildSessionSpieler, Wurf
+
+# Schritt 2b: Trikotnummern für gewählte Spieler erfassen
+class TrikotnummernForm(forms.Form):
+    def __init__(self, *args, **kwargs):
+        spieler_queryset = kwargs.pop('spieler_queryset')
+        nummern = kwargs.pop('nummern', {})
+        super().__init__(*args, **kwargs)
+        for spieler in spieler_queryset:
+            self.fields[f'trikotnummer_{spieler.id}'] = forms.IntegerField(
+                label=f"Trikotnummer für {spieler}", required=False, initial=nummern.get(str(spieler.id), ''))
+
+class WurfbildTrikotnummernView(View):
+    def get(self, request, session_id):
+        session = get_object_or_404(WurfbildSession, id=session_id)
+        session_spieler = WurfbildSessionSpieler.objects.filter(session=session)
+        spieler_queryset = Spieler.objects.filter(id__in=session_spieler.values_list('spieler_id', flat=True))
+        nummern = {str(ss.spieler.id): ss.trikotnummer for ss in session_spieler}
+        form = TrikotnummernForm(spieler_queryset=spieler_queryset, nummern=nummern)
+        return render(request, 'core/wurfbild_trikotnummern.html', {'form': form, 'session': session, 'spieler_queryset': spieler_queryset})
+
+    def post(self, request, session_id):
+        session = get_object_or_404(WurfbildSession, id=session_id)
+        session_spieler = WurfbildSessionSpieler.objects.filter(session=session)
+        spieler_queryset = Spieler.objects.filter(id__in=session_spieler.values_list('spieler_id', flat=True))
+        form = TrikotnummernForm(request.POST, spieler_queryset=spieler_queryset)
+        if form.is_valid():
+            for spieler in spieler_queryset:
+                nummer = form.cleaned_data.get(f'trikotnummer_{spieler.id}', None)
+                ssp, _ = WurfbildSessionSpieler.objects.get_or_create(session=session, spieler=spieler)
+                ssp.trikotnummer = nummer
+                ssp.save()
+            return redirect('wurfbild_wuerfe', session_id=session.id)
+        return render(request, 'core/wurfbild_trikotnummern.html', {'form': form, 'session': session, 'spieler_queryset': spieler_queryset})
+
+
+# Schritt 1: Verein und Team wählen
+class VereinTeamForm(forms.Form):
+    name = forms.CharField(max_length=100, label="Name des Wurfbilds", required=False)
+    datum = forms.DateField(label="Datum", required=False, widget=forms.DateInput(attrs={'type': 'date'}))
+    verein = forms.ModelChoiceField(queryset=Verein.objects.all(), label="Verein")
+    team = forms.ModelChoiceField(queryset=Team.objects.none(), label="Team")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Wenn POST: Teams für gewählten Verein anzeigen
+        if 'verein' in self.data:
+            try:
+                verein_id = int(self.data.get('verein'))
+                self.fields['team'].queryset = Team.objects.filter(verein_id=verein_id)
+            except (ValueError, TypeError):
+                self.fields['team'].queryset = Team.objects.none()
+        # Wenn GET: Teams für ersten Verein anzeigen (falls vorhanden)
+        elif self.fields['verein'].queryset.exists():
+            erster_verein = self.fields['verein'].queryset.first()
+            self.fields['team'].queryset = Team.objects.filter(verein=erster_verein)
+        else:
+            self.fields['team'].queryset = Team.objects.none()
+
+# Schritt 2: Spieler auswählen und temporäre Nummern vergeben
+
+
+# Schritt 3: Wurf hinzufügen
+class WurfForm(forms.Form):
+    spieler = forms.ModelChoiceField(queryset=Spieler.objects.none(), label="Werfer")
+    wurfposition = forms.ChoiceField(
+        choices=[
+            ("distanz", "Distanzschuss"),
+            ("sechsmeter", "6-Meter"),
+            ("penalty", "Penalty")
+        ],
+        widget=forms.RadioSelect,
+        label="Wurfposition"
+    )
+    treffer = forms.ChoiceField(choices=[(True, "Treffer"), (False, "Fehlschuss")], widget=forms.RadioSelect)
+    x = forms.DecimalField(max_digits=4, decimal_places=2, label="X-Koordinate")
+    y = forms.DecimalField(max_digits=4, decimal_places=2, max_value=2, label="Y-Koordinate")
+
+    def __init__(self, *args, **kwargs):
+        spieler_queryset = kwargs.pop('spieler_queryset')
+        super().__init__(*args, **kwargs)
+        self.fields['spieler'].queryset = spieler_queryset
+
+# Views für die einzelnen Schritte
+class WurfbildStartView(View):
+    def get(self, request):
+        form = VereinTeamForm()
+        return render(request, 'core/wurfbild_start.html', {'form': form})
+
+    def post(self, request):
+        form = VereinTeamForm(request.POST)
+        if form.is_valid():
+            verein = form.cleaned_data['verein']
+            team = form.cleaned_data['team']
+            name = form.cleaned_data.get('name', "")
+            datum = form.cleaned_data.get('datum', None)
+            session = WurfbildSession.objects.create(verein=verein, team=team, name=name, datum=datum)
+            return redirect('wurfbild_spieler', session_id=session.id)
+        return render(request, 'core/wurfbild_start.html', {'form': form})
+
+
+class WurfbildSpielerView(View):
+    def get(self, request, session_id):
+        session = get_object_or_404(WurfbildSession, id=session_id)
+        spieler_queryset = session.team.spieler.all()
+        # Nur Spieler-Auswahl, keine Nummern
+        return render(request, 'core/wurfbild_spieler.html', {'spieler_queryset': spieler_queryset, 'session': session})
+
+    def post(self, request, session_id):
+        session = get_object_or_404(WurfbildSession, id=session_id)
+        spieler_queryset = session.team.spieler.all()
+        # Spieler, die ausgewählt wurden
+        selected_ids = request.POST.getlist('spieler')
+        for spieler in spieler_queryset:
+            if str(spieler.id) in selected_ids:
+                WurfbildSessionSpieler.objects.get_or_create(session=session, spieler=spieler)
+        return redirect('wurfbild_trikotnummern', session_id=session.id)
+
+class WurfbildWuerfeView(View):
+    def get(self, request, session_id):
+        session = get_object_or_404(WurfbildSession, id=session_id)
+        session_spieler = WurfbildSessionSpieler.objects.filter(session=session)
+        spieler_queryset = Spieler.objects.filter(id__in=session_spieler.values_list('spieler_id', flat=True))
+        # Build a dict: {spieler_id: trikotnummer}
+        trikotnummern = {ssp.spieler.id: ssp.trikotnummer for ssp in session_spieler}
+        form = WurfForm(spieler_queryset=spieler_queryset)
+        wuerfe = session.wuerfe.all()
+        wuerfe_svg = []
+        for wurf in wuerfe:
+            svg_x = float(wurf.x) / 3 * 300
+            svg_y = float(wurf.y) / 2 * 200
+            wuerfe_svg.append({
+                'svg_x': svg_x,
+                'svg_y': svg_y,
+                'treffer': wurf.treffer,
+                'spieler': wurf.spieler,
+                'trikotnummer': wurf.trikotnummer,
+                'wurfposition': getattr(wurf, 'wurfposition', None),
+                'x': wurf.x,
+                'y': wurf.y,
+            })
+        return render(request, 'core/wurfbild_wuerfe.html', {
+            'form': form,
+            'session': session,
+            'wuerfe': wuerfe,
+            'wuerfe_svg': wuerfe_svg,
+            'trikotnummern': trikotnummern,
+        })
+
+    def post(self, request, session_id):
+        session = get_object_or_404(WurfbildSession, id=session_id)
+        session_spieler = WurfbildSessionSpieler.objects.filter(session=session)
+        spieler_queryset = Spieler.objects.filter(id__in=session_spieler.values_list('spieler_id', flat=True))
+        form = WurfForm(request.POST, spieler_queryset=spieler_queryset)
+        if 'add_more' in request.POST:
+            if form.is_valid():
+                spieler = form.cleaned_data['spieler']
+                # Trikotnummer aus Session-Spieler holen
+                try:
+                    session_spieler_obj = WurfbildSessionSpieler.objects.get(session=session, spieler=spieler)
+                    trikotnummer = session_spieler_obj.trikotnummer
+                except WurfbildSessionSpieler.DoesNotExist:
+                    trikotnummer = None
+                wurfposition = form.cleaned_data['wurfposition']
+                x = form.cleaned_data['x']
+                y = form.cleaned_data['y']
+                # Automatisch Fehlschuss, wenn außerhalb des Bereichs
+                if x < 0 or x > 3 or y < 0 or y > 2:
+                    treffer = False
+                else:
+                    treffer = form.cleaned_data['treffer'] == 'True' or form.cleaned_data['treffer'] is True
+                Wurf.objects.create(session=session, spieler=spieler, trikotnummer=trikotnummer, wurfposition=wurfposition, treffer=treffer, x=x, y=y)
+                return redirect('wurfbild_wuerfe', session_id=session.id)
+        elif 'abschliessen' in request.POST:
+            return redirect('wurfbild_fertig', session_id=session.id)
+        wuerfe = session.wuerfe.all()
+        wuerfe_svg = []
+        for wurf in wuerfe:
+            svg_x = float(wurf.x) / 3 * 300
+            svg_y = float(wurf.y) / 2 * 200
+            wuerfe_svg.append({
+                'svg_x': svg_x,
+                'svg_y': svg_y,
+                'treffer': wurf.treffer,
+                'spieler': wurf.spieler,
+                'trikotnummer': wurf.trikotnummer,
+                'x': wurf.x,
+                'y': wurf.y,
+            })
+        return render(request, 'core/wurfbild_wuerfe.html', {
+            'form': form,
+            'session': session,
+            'wuerfe': wuerfe,
+            'wuerfe_svg': wuerfe_svg
+        })
+
+class WurfbildFertigView(View):
+    def get(self, request, session_id):
+        session = get_object_or_404(WurfbildSession, id=session_id)
+        wuerfe = session.wuerfe.all()
+        return render(request, 'core/wurfbild_fertig.html', {'session': session, 'wuerfe': wuerfe})

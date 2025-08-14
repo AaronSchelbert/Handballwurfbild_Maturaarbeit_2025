@@ -1,22 +1,17 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>{{ verein.name }} – Teams</title>
-</head>
-<body>
-    <h1>{{ verein.name }}</h1>
-    
-    <h2>Teams</h2>
-    <ul>
-      {% for team in teams %}
-        <li>
-          <a href="{% url 'team_detail' team.pk %}">
-            {{ team.name }}
-          </a>
-        </li>
-      {% endfor %}
-    </ul>
+{% extends 'base.html' %}
+{% block content %}
+<h1>{{ verein.name }}</h1>
 
-    <a href="{% url 'vereinsliste' %}">Zurück zur Vereinsliste</a>
-</body>
-</html>
+<h2>Teams</h2>
+<ul>
+  {% for team in teams %}
+    <li>
+      <a href="{% url 'team_detail' team.pk %}">
+        {{ team.name }}
+      </a>
+    </li>
+  {% endfor %}
+</ul>
+
+<a href="{% url 'vereinsliste' %}">Zurück zur Vereinsliste</a>
+{% endblock %}

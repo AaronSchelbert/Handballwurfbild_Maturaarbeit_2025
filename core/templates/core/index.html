@@ -1,28 +1,49 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Handballwurfbild - Startseite</title>
-</head>
-<body>
+{% extends 'base.html' %}
+{% block content %}
     <h1>Willkommen bei Handballwurfbild</h1>
-
-    <h2>Spieler suchen</h2>
-    <form method="get">
-        <input type="text" name="spielersuche" placeholder="Spielername eingeben" />
-        <button type="submit">Suchen</button>
-    </form>
 
     <h2>Verein suchen</h2>
     <form method="get">
-        <input type="text" name="vereinsuche" placeholder="Vereinsname eingeben" />
+        <input type="text" name="vereinsuche" placeholder="Vereinsname eingeben" list="vereinsvorschlaege" autocomplete="off" />
         <button type="submit">Suchen</button>
+        <datalist id="vereinsvorschlaege">
+            {% for verein in vereine %}
+                <option value="{{ verein.name }}">{{ verein.name }}</option>
+            {% endfor %}
+        </datalist>
     </form>
+
+    <a href="{% url 'vereinsliste' %}">Zur Vereinsliste</a>
+
+    <h2>Spieler suchen</h2>
+    <form method="get">
+        <input type="text" name="spielersuche" placeholder="Spielername eingeben" list="spielervorschlaege" autocomplete="off" />
+        <button type="submit">Suchen</button>
+        <datalist id="spielervorschlaege">
+            {% for spieler in spieler_liste %}
+                <option value="{{ spieler.vorname }} {{ spieler.nachname }}">{{ spieler.vorname }} {{ spieler.nachname }}</option>
+            {% endfor %}
+        </datalist>
+    </form>
+
 
     {% if fehler %}
         <p style="color: red;">{{ fehler }}</p>
     {% endif %}
 
+    {% if spieler_vorschlaege %}
+        <ul style="margin:1em 0;">
+        {% for s in spieler_vorschlaege %}
+            <li>
+                <a href="{% url 'spieler_detail' s.pk %}">{{ s.vorname }} {{ s.nachname }} (ID: {{ s.pk }})</a>
+                {% if s.teams.all %}
+                    – Teams: {% for t in s.teams.all %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                {% endif %}
+            </li>
+        {% endfor %}
+        </ul>
+    {% endif %}
+
     <hr />
-    <a href="{% url 'vereinsliste' %}">Zur Vereinsliste</a>
-</body>
-</html>
+    <a href="{% url 'wurfbild_start' %}" class="btn btn-success" style="font-size:1.2em; padding:0.5em 1em; margin-bottom:1em; display:inline-block;">Wurfbild erstellen</a>
+{% endblock %}

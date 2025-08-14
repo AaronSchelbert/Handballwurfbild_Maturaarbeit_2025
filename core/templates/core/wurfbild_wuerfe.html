@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+{% block content %}
+<div style="position:sticky;top:0;z-index:10;background:#fff;padding-bottom:0.5em;box-shadow:0 2px 6px -4px #888;">
+  <h2 class="mb-1">Wurf hinzufügen</h2>
+  <div class="fw-bold">Team: {{ session.team.name }} {% if session.name %} | <span class="text-muted">{{ session.name }}</span>{% endif %}</div>
+  {% if session.datum %}<div class="text-muted">Datum: {{ session.datum }}</div>{% endif %}
+</div>
+<form method="post" id="wurf-form">
+  {% if form.errors %}
+    <div class="alert alert-danger">
+      <strong>Fehler beim Speichern:</strong>
+      <ul>
+        {% for field in form %}
+          {% for error in field.errors %}
+            <li>{{ field.label }}: {{ error }}</li>
+          {% endfor %}
+        {% endfor %}
+        {% for error in form.non_field_errors %}
+          <li>{{ error }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+  {% csrf_token %}
+  <div class="row mb-3 g-3 align-items-start flex-nowrap">
+    <div class="col-12 col-md-auto d-flex flex-column align-items-start" style="min-width:420px;max-width:440px;">
+      <label>Tor (Klicken zum Erfassen der Position):</label><br>
+      <svg id="goal-svg" viewBox="-90 -60 480 200" width="400" height="270" style="border:1px solid #888; background:#f8f8f8; cursor:crosshair;">
+        <!-- Hintergrund für den erweiterten Bereich, endet bündig mit y=200 -->
+        <rect x="-90" y="-60" width="480" height="200" fill="#f8f8f8" stroke="none"/>
+        <!-- Sichtbarer Bereich 0-3/0-2 als Umrandung -->
+        <rect x="0" y="0" width="300" height="200" fill="#e0e0e0" stroke="#333" stroke-width="3"/>
+        <!-- Bestehende Würfe -->
+        {% if wuerfe_svg %}
+          {% for wurf in wuerfe_svg %}
+            <circle cx="{{ wurf.svg_x|floatformat:0 }}" cy="{{ wurf.svg_y|floatformat:0 }}" r="8" fill="{% if wurf.treffer %}#28a745{% else %}#dc3545{% endif %}" stroke="#222" stroke-width="2">
+              <title>{{ wurf.spieler }} ({{ wurf.temp_nummer }})\n{{ wurf.x }}, {{ wurf.y }}\n{% if wurf.treffer %}Treffer{% else %}Fehlschuss{% endif %}</title>
+            </circle>
+          {% endfor %}
+        {% endif %}
+        <!-- Neuer Schuss (Vorschau) -->
+        <circle id="preview-dot" cx="-20" cy="-20" r="8" fill="#007bff" fill-opacity="0.5" stroke="#222" stroke-width="2" style="display:none;"/>
+      </svg>
+      <div class="form-text">Das Tor ist 3 Einheiten breit und 2 Einheiten hoch (0,0 = links oben).</div>
+      <div id="coord-display" class="mt-2"></div>
+      <div class="mt-3 w-100">
+        <label class="form-label"><strong>Wurfposition</strong></label><br>
+        {% for value, label in form.wurfposition.field.choices %}
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" name="wurfposition" id="wurfposition_{{ value }}" value="{{ value }}" {% if form.wurfposition.value == value %}checked{% endif %}>
+            <label class="form-check-label" for="wurfposition_{{ value }}">{{ label }}</label>
+          </div>
+        {% endfor %}
+        {% if form.wurfposition.errors %}
+          <div class="text-danger small">{{ form.wurfposition.errors.0 }}</div>
+        {% endif %}
+
+        {# Treffer/Fehlschuss direkt darunter #}
+        {% if form.treffer %}
+          <div class="mt-2">
+            <label class="form-label"><strong>Treffer:</strong></label><br>
+            {% for value, label in form.treffer.field.choices %}
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="treffer" id="treffer_{{ value }}" value="{{ value }}" {% if form.treffer.value == value %}checked{% endif %}>
+                <label class="form-check-label" for="treffer_{{ value }}">{{ label }}</label>
+              </div>
+            {% endfor %}
+            {% if form.treffer.errors %}
+              <div class="text-danger small">{{ form.treffer.errors.0 }}</div>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-12 col-md-5 col-lg-4 d-flex flex-column flex-grow-1" style="min-width:150px; max-width:320px; margin-left:0;">
+      <label class="form-label"><strong>Werfer auswählen</strong></label>
+      {% for spieler in form.fields.spieler.queryset %}
+        <div class="form-check mb-2 d-flex align-items-center">
+          <input type="radio" class="form-check-input" name="spieler" id="spieler{{ spieler.id }}" value="{{ spieler.id }}" autocomplete="off" {% if form.spieler.value|stringformat:'s' == spieler.id|stringformat:'s' %}checked{% endif %}>
+          <label class="form-check-label ms-2" for="spieler{{ spieler.id }}">
+            {{ spieler }}
+            {% if trikotnummern|get_item:spieler.id %}
+              <span class="badge bg-secondary ms-2">#{{ trikotnummern|get_item:spieler.id }}</span>
+            {% endif %}
+          </label>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {# Restliche Felder außer x, y, spieler, wurfposition #}
+  {% for field in form %}
+    {% if field.name != 'x' and field.name != 'y' and field.name != 'spieler' and field.name != 'wurfposition' and field.name != 'treffer' %}
+      <p>{{ field.label_tag }} {{ field }}</p>
+    {% endif %}
+  {% endfor %}
+  <input type="hidden" id="id_x" name="x" value="{{ form.x.value|default:'' }}">
+  <input type="hidden" id="id_y" name="y" value="{{ form.y.value|default:'' }}">
+
+  <script>
+  // Prevent form submission if no coordinates are selected
+  document.getElementById('wurf-form').addEventListener('submit', function(e) {
+    var x = document.getElementById('id_x').value;
+    var y = document.getElementById('id_y').value;
+    if (!x || !y) {
+      alert('Bitte wählen Sie eine Position im Tor durch Klicken auf die Grafik.');
+      e.preventDefault();
+    }
+  });
+  </script>
+
+    {# entfernt: zweites, nicht genutztes SVG-Koordinatensystem #}
+  </div>
+  <button type="submit" name="add_more" class="btn btn-primary">Wurf speichern & weiteren hinzufügen</button>
+  <button type="submit" name="abschliessen" class="btn btn-success">Wurfbild abschließen</button>
+</form>
+
+
+<h3>Bisherige Würfe</h3>
+<ul>
+  {% for wurf in wuerfe %}
+    <li>{{ wurf }}</li>
+  {% empty %}
+    <li>Noch keine Würfe.</li>
+  {% endfor %}
+</ul>
+
+{# --- Spieler-Filter und SVG-Visualisierung --- #}
+<div class="mt-4">
+  <h4>Wurf-Visualisierung (Koordinatensystem)</h4>
+  {% if wuerfe_svg %}
+    <div class="mb-2">
+      <strong>Nur Würfe folgender Spieler anzeigen:</strong><br>
+      {% for spieler in form.fields.spieler.queryset %}
+        <label class="form-check-label me-3">
+          <input type="checkbox" class="spieler-filter" value="{{ spieler.id }}" checked>
+          {{ spieler }}
+          {% if trikotnummern|get_item:spieler.id %}
+            <span class="badge bg-secondary ms-1">#{{ trikotnummern|get_item:spieler.id }}</span>
+          {% endif %}
+        </label>
+      {% endfor %}
+    </div>
+    <svg id="wurf-svg-overview" viewBox="0 0 300 200" width="300" height="200" style="border:1px solid #888; background:#f8f8f8;">
+      <rect x="0" y="0" width="300" height="200" fill="#e0e0e0" stroke="#333" stroke-width="3"/>
+      {% for wurf in wuerfe_svg %}
+        {% if wurf.wurfposition == 'penalty' %}
+          <text class="wurf-dot" data-spieler="{{ wurf.spieler.id }}" x="{{ wurf.svg_x|floatformat:0 }}" y="{{ wurf.svg_y|floatformat:0 }}" text-anchor="middle" alignment-baseline="middle" font-size="22" font-weight="bold" fill="{% if wurf.treffer %}#28a745{% else %}#dc3545{% endif %}" stroke="#222" stroke-width="1.5">P<title>{{ wurf.spieler }} ({{ wurf.trikotnummer }})\n{{ wurf.x }}, {{ wurf.y }}\nPenalty\n{% if wurf.treffer %}Treffer{% else %}Fehlschuss{% endif %}</title></text>
+        {% elif wurf.wurfposition == 'sechsmeter' %}
+          <text class="wurf-dot" data-spieler="{{ wurf.spieler.id }}" x="{{ wurf.svg_x|floatformat:0 }}" y="{{ wurf.svg_y|floatformat:0 }}" text-anchor="middle" alignment-baseline="middle" font-size="22" font-weight="bold" fill="{% if wurf.treffer %}#28a745{% else %}#dc3545{% endif %}" stroke="#222" stroke-width="1.5">6<title>{{ wurf.spieler }} ({{ wurf.trikotnummer }})\n{{ wurf.x }}, {{ wurf.y }}\n6-Meter\n{% if wurf.treffer %}Treffer{% else %}Fehlschuss{% endif %}</title></text>
+        {% elif wurf.wurfposition == 'distanz' %}
+          <text class="wurf-dot" data-spieler="{{ wurf.spieler.id }}" x="{{ wurf.svg_x|floatformat:0 }}" y="{{ wurf.svg_y|floatformat:0 }}" text-anchor="middle" alignment-baseline="middle" font-size="22" font-weight="bold" fill="{% if wurf.treffer %}#28a745{% else %}#dc3545{% endif %}" stroke="#222" stroke-width="1.5">D<title>{{ wurf.spieler }} ({{ wurf.trikotnummer }})\n{{ wurf.x }}, {{ wurf.y }}\nDistanzschuss\n{% if wurf.treffer %}Treffer{% else %}Fehlschuss{% endif %}</title></text>
+        {% endif %}
+      {% endfor %}
+    </svg>
+    <div class="form-text">Das Tor ist 3 Einheiten breit und 2 Einheiten hoch (0,0 = links oben).</div>
+    <script>
+      // Spieler-Filter für SVG
+      const filterCheckboxes = document.querySelectorAll('.spieler-filter');
+      const dots = document.querySelectorAll('#wurf-svg-overview .wurf-dot');
+      function updateDots() {
+        const checked = Array.from(filterCheckboxes).filter(cb => cb.checked).map(cb => cb.value);
+        dots.forEach(dot => {
+          if (checked.includes(dot.getAttribute('data-spieler'))) {
+            dot.style.display = '';
+          } else {
+            dot.style.display = 'none';
+          }
+        });
+      }
+      filterCheckboxes.forEach(cb => cb.addEventListener('change', updateDots));
+      // Initial
+      updateDots();
+    </script>
+  {% else %}
+    <div class="text-muted">Noch keine Würfe zum Anzeigen.</div>
+  {% endif %}
+</div>
+
+<script>
+// Hilfsfunktion: floatformat für Template
+function toSVG(val, maxSVG, maxVal) {
+  return Math.round((parseFloat(val) / maxVal) * maxSVG);
+}
+
+const svg = document.getElementById('goal-svg');
+const previewDot = document.getElementById('preview-dot');
+const coordDisplay = document.getElementById('coord-display');
+svg.addEventListener('click', function(e) {
+  // SVG: -90..390 (x), -60..260 (y) → Werte: x=0..3, y=0..2 im sichtbaren Bereich
+  // Umrechnung von Klick auf SVG-Koordinaten
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX;
+  pt.y = e.clientY;
+  const svgP = pt.matrixTransform(svg.getScreenCTM().inverse());
+  // Werte für das Formular (0..3, 0..2 im sichtbaren Bereich)
+  const xVal = ((svgP.x) / 300 * 3).toFixed(2);
+  const yVal = ((svgP.y) / 200 * 2).toFixed(2);
+  document.getElementById('id_x').value = xVal;
+  document.getElementById('id_y').value = yVal;
+  previewDot.setAttribute('cx', svgP.x);
+  previewDot.setAttribute('cy', svgP.y);
+  previewDot.style.display = '';
+  coordDisplay.innerText = `Gewählt: x = ${xVal}, y = ${yVal}`;
+});
+</script>
+{% endblock %}
