@@ -1,27 +1,41 @@
-{% extends "base.html" %}
-
+{% extends 'base.html' %}
+{% load custom_filters %}
 {% block content %}
-<div class="container">
-    <h2>Trikotnummern erfassen</h2>
-    <form method="post">
-        {% csrf_token %}
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Spieler</th>
-                    <th>Trikotnummer</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for field in form %}
-                <tr>
-                    <td>{{ field.label }}</td>
-                    <td>{{ field }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        <button type="submit" class="btn btn-primary">Weiter</button>
-    </form>
-</div>
+<h2>Trikotnummern festlegen</h2>
+<form method="post">
+  {% csrf_token %}
+  <ul class="list-group mb-3">
+    {% for spieler in spieler_queryset %}
+      <li class="list-group-item d-flex align-items-center">
+        <label class="me-3" for="id_trikotnummer_{{ spieler.id }}">{{ spieler }}</label>
+        {% with feldname='trikotnummer_'|add:spieler.id|stringformat:'s' %}
+          <input type="number" name="trikotnummer_{{ spieler.id }}" id="id_trikotnummer_{{ spieler.id }}" class="form-control" min="1" max="99" value="{{ form|get_item:feldname }}">
+        {% endwith %}
+      </li>
+    {% endfor %}
+  </ul>
+</ul>
+  <button type="submit" class="btn btn-primary">Weiter zur Wurfeingabe</button>
+</form>
+<script>
+document.querySelector('form').addEventListener('submit', function(e) {
+  let valid = true;
+  let missing = [];
+  document.querySelectorAll('input[type="number"]').forEach(function(input) {
+    if (!input.value || isNaN(input.value) || parseInt(input.value) < 1 || parseInt(input.value) > 99) {
+      valid = false;
+      missing.push(input);
+      input.classList.add('is-invalid');
+    } else {
+      input.classList.remove('is-invalid');
+    }
+  });
+  if (!valid) {
+    alert('Bitte für alle Spieler eine gültige Trikotnummer (1-99) eingeben.');
+    if (missing.length > 0) missing[0].focus();
+    e.preventDefault();
+  }
+});
+</script>
+</form>
 {% endblock %}

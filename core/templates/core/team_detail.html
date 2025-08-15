@@ -35,18 +35,22 @@
   <label class="form-check-label me-2"><input type="checkbox" class="wurfpos-filter" value="sechsmeter" checked> 6-Meter</label>
   <label class="form-check-label me-2"><input type="checkbox" class="wurfpos-filter" value="penalty" checked> Penalty</label>
 </div>
-<svg id="wurf-svg-overview" viewBox="0 0 300 200" width="300" height="200" style="border:1px solid #888; background:#f8f8f8;">
+<svg id="wurf-svg-overview" viewBox="-90 -60 480 200" width="400" height="270" style="border:1px solid #888; background:#f8f8f8;">
+  <!-- Erweiterter Bereich -->
+  <rect x="-90" y="-60" width="480" height="200" fill="#f8f8f8" stroke="none"/>
+  <!-- Sichtbarer Bereich 0-3/0-2 als Umrandung -->
   <rect x="0" y="0" width="300" height="200" fill="#e0e0e0" stroke="#333" stroke-width="3"/>
   {% for wurf in wuerfe_svg %}
     {% if wurf.wurfposition == 'penalty' %}
-      <text class="wurfpos-dot" data-wurfpos="penalty" x="{{ wurf.svg_x|floatformat:0 }}" y="{{ wurf.svg_y|floatformat:0 }}" text-anchor="middle" alignment-baseline="middle" font-size="16" font-weight="bold" fill="{% if wurf.treffer %}#28a745{% else %}#dc3545{% endif %}" stroke="#222" stroke-width="1">P<title>{{ wurf.spieler }} | Trikotnummer: {{ wurf.trikotnummer }} | ({{ wurf.x }}, {{ wurf.y }}) | Penalty</title></text>
+      <text class="wurfpos-dot" data-wurfpos="penalty" x="{{ wurf.svg_x|floatformat:0 }}" y="{{ wurf.svg_y|floatformat:0 }}" text-anchor="middle" alignment-baseline="middle" font-size="22" font-weight="bold" fill="{% if wurf.treffer %}#28a745{% else %}#dc3545{% endif %}" stroke="#222" stroke-width="1.5">P<title>{{ wurf.spieler }} | Trikotnummer: {{ wurf.trikotnummer }} | ({{ wurf.x }}, {{ wurf.y }}) | Penalty</title></text>
     {% elif wurf.wurfposition == 'sechsmeter' %}
-      <text class="wurfpos-dot" data-wurfpos="sechsmeter" x="{{ wurf.svg_x|floatformat:0 }}" y="{{ wurf.svg_y|floatformat:0 }}" text-anchor="middle" alignment-baseline="middle" font-size="16" font-weight="bold" fill="{% if wurf.treffer %}#28a745{% else %}#dc3545{% endif %}" stroke="#222" stroke-width="1">6<title>{{ wurf.spieler }} | Trikotnummer: {{ wurf.trikotnummer }} | ({{ wurf.x }}, {{ wurf.y }}) | 6-Meter</title></text>
+      <text class="wurfpos-dot" data-wurfpos="sechsmeter" x="{{ wurf.svg_x|floatformat:0 }}" y="{{ wurf.svg_y|floatformat:0 }}" text-anchor="middle" alignment-baseline="middle" font-size="22" font-weight="bold" fill="{% if wurf.treffer %}#28a745{% else %}#dc3545{% endif %}" stroke="#222" stroke-width="1.5">6<title>{{ wurf.spieler }} | Trikotnummer: {{ wurf.trikotnummer }} | ({{ wurf.x }}, {{ wurf.y }}) | 6-Meter</title></text>
     {% else %}
-      <text class="wurfpos-dot" data-wurfpos="distanz" x="{{ wurf.svg_x|floatformat:0 }}" y="{{ wurf.svg_y|floatformat:0 }}" text-anchor="middle" alignment-baseline="middle" font-size="16" font-weight="bold" fill="{% if wurf.treffer %}#28a745{% else %}#dc3545{% endif %}" stroke="#222" stroke-width="1">D<title>{{ wurf.spieler }} | Trikotnummer: {{ wurf.trikotnummer }} | ({{ wurf.x }}, {{ wurf.y }}) | Distanzschuss</title></text>
+      <text class="wurfpos-dot" data-wurfpos="distanz" x="{{ wurf.svg_x|floatformat:0 }}" y="{{ wurf.svg_y|floatformat:0 }}" text-anchor="middle" alignment-baseline="middle" font-size="22" font-weight="bold" fill="{% if wurf.treffer %}#28a745{% else %}#dc3545{% endif %}" stroke="#222" stroke-width="1.5">D<title>{{ wurf.spieler }} | Trikotnummer: {{ wurf.trikotnummer }} | ({{ wurf.x }}, {{ wurf.y }}) | Distanzschuss</title></text>
     {% endif %}
   {% endfor %}
 </svg>
+<div class="form-text">Das Tor ist 3 Einheiten breit und 2 Einheiten hoch (0,0 = links oben).</div>
 <script>
   // Filter für Wurfpositionen
   const posCheckboxes = document.querySelectorAll('.wurfpos-filter');

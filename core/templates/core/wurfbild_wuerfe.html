@@ -141,7 +141,10 @@
         </label>
       {% endfor %}
     </div>
-    <svg id="wurf-svg-overview" viewBox="0 0 300 200" width="300" height="200" style="border:1px solid #888; background:#f8f8f8;">
+    <svg id="wurf-svg-overview" viewBox="-90 -60 480 200" width="400" height="270" style="border:1px solid #888; background:#f8f8f8;">
+      <!-- Erweiterter Bereich -->
+      <rect x="-90" y="-60" width="480" height="200" fill="#f8f8f8" stroke="none"/>
+      <!-- Sichtbarer Bereich 0-3/0-2 als Umrandung -->
       <rect x="0" y="0" width="300" height="200" fill="#e0e0e0" stroke="#333" stroke-width="3"/>
       {% for wurf in wuerfe_svg %}
         {% if wurf.wurfposition == 'penalty' %}
