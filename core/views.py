@@ -1,5 +1,5 @@
 from django.shortcuts import render, get_object_or_404, redirect
-from .models import Verein, Spieler, Team
+from .models import Verein, Spieler, Team, WurfbildSession, Wurf
 
 def vereinsliste(request):
     vereine = Verein.objects.all()
@@ -81,7 +81,29 @@ def spieler_detail(request, pk):
         }
         for w in wuerfe
     ]
-    return render(request, 'core/spieler_detail.html', {'spieler': spieler, 'wuerfe': wuerfe, 'wuerfe_svg': wuerfe_svg})
+    # Alle Würfe, bei denen der Spieler als Torwart gespeichert ist
+    torwart_wuerfe = Wurf.objects.filter(torwart=spieler)
+    torwart_wuerfe_svg = [
+        {
+            'svg_x': float(w.x) / 3 * 300,
+            'svg_y': float(w.y) / 2 * 200,
+            'treffer': w.treffer,
+            'session': w.session,
+            'trikotnummer': w.trikotnummer,
+            'wurfposition': getattr(w, 'wurfposition', None),
+            'x': w.x,
+            'y': w.y,
+        }
+        for w in torwart_wuerfe
+    ]
+    wurfbilder = WurfbildSession.objects.filter(wuerfe__spieler=spieler).distinct()
+    return render(request, 'core/spieler_detail.html', {
+        'spieler': spieler,
+        'wuerfe': wuerfe,
+        'wuerfe_svg': wuerfe_svg,
+        'torwart_wuerfe_svg': torwart_wuerfe_svg,
+        'wurfbilder': wurfbilder,
+    })
 
 def team_detail(request, pk):
     team = get_object_or_404(Team, pk=pk)
@@ -106,4 +128,10 @@ def team_detail(request, pk):
         }
         for w in alle_wuerfe
     ]
-    return render(request, 'core/team_detail.html', {'team': team, 'spieler': spieler, 'wuerfe_svg': wuerfe_svg, 'alle_wuerfe': alle_wuerfe})
+    return render(request, 'core/team_detail.html', {
+        'team': team,
+        'spieler': spieler,
+        'wuerfe_svg': wuerfe_svg,
+        'alle_wuerfe': alle_wuerfe,
+        'sessions': sessions,
+    })

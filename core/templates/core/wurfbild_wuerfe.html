@@ -1,11 +1,28 @@
+
 {% extends 'base.html' %}
 {% load custom_filters %}
 {% block content %}
-<div style="position:sticky;top:0;z-index:10;background:#fff;padding-bottom:0.5em;box-shadow:0 2px 6px -4px #888;">
+<div style="top:0;z-index:10;background:#fff;padding-bottom:0.5em;box-shadow:0 2px 6px -4px #888;">
   <h2 class="mb-1">Wurf hinzufügen</h2>
   <div class="fw-bold">Team: {{ session.team.name }} {% if session.name %} | <span class="text-muted">{{ session.name }}</span>{% endif %}</div>
   {% if session.datum %}<div class="text-muted">Datum: {{ session.datum }}</div>{% endif %}
 </div>
+{% if torwart_queryset %}
+  <form method="post" style="display:inline;">
+    {% csrf_token %}
+    <div class="mb-3">
+      <label for="torwart_select"><strong>Aktueller Torwart:</strong></label>
+  <input type="hidden" name="set_torwart" value="1">
+  <select name="torwart_select" id="torwart_select" class="form-select d-inline w-auto" onchange="this.form.submit();">
+        {% for torwart in torwart_queryset %}
+          <option value="{{ torwart.id }}" {% if current_torwart_id|stringformat:'s' == torwart.id|stringformat:'s' %}selected{% endif %}>
+            {{ torwart }}{% if trikotnummern|default_if_none:'' %} ({{ trikotnummern|get_item:torwart.id }}){% endif %}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+  {% endif %}
 <form method="post" id="wurf-form">
   {% if form.errors %}
     <div class="alert alert-danger">
@@ -22,6 +39,7 @@
       </ul>
     </div>
   {% endif %}
+  {# Torwart-Auswahl und Wechsel entfernt #}
   {% csrf_token %}
   <div class="row mb-3 g-3 align-items-start flex-nowrap">
     <div class="col-12 col-md-auto d-flex flex-column align-items-start" style="min-width:420px;max-width:440px;">
@@ -116,14 +134,6 @@
 </form>
 
 
-<h3>Bisherige Würfe</h3>
-<ul>
-  {% for wurf in wuerfe %}
-    <li>{{ wurf }}</li>
-  {% empty %}
-    <li>Noch keine Würfe.</li>
-  {% endfor %}
-</ul>
 
 {# --- Spieler-Filter und SVG-Visualisierung --- #}
 <div class="mt-4">

@@ -5,8 +5,24 @@
   {% csrf_token %}
   <p>{{ form.name.label_tag }} {{ form.name }}</p>
   <p>{{ form.datum.label_tag }} {{ form.datum }}</p>
+  <h4>Feldspieler</h4>
   <p>{{ form.verein.label_tag }} {{ form.verein }}</p>
   <p>{{ form.team.label_tag }} {{ form.team }}</p>
+
+  <hr>
+  <h4>Torwarte</h4>
+  <p>{{ form.torwart_verein.label_tag }} {{ form.torwart_verein }}</p>
+  <p>{{ form.torwart_team.label_tag }} {{ form.torwart_team }}</p>
+  <script>
+    // Verein-Auswahl: Zeigt erst Team-Auswahl, wenn Verein gewählt
+    document.getElementById('id_verein').addEventListener('change', function() {
+      document.getElementById('start-form').submit();
+    });
+    // Torwart-Team-Auswahl: Zeigt erst gegnerischen Torwart, wenn Torwart-Team gewählt
+    document.getElementById('id_torwart_team').addEventListener('change', function() {
+      document.getElementById('start-form').submit();
+    });
+  </script>
   <button type="submit">Weiter</button>
 </form>
 <script>

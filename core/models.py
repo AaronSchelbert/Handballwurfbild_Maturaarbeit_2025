@@ -30,6 +30,8 @@ class WurfbildSession(models.Model):
     datum = models.DateField(null=True, blank=True)
     spieler = models.ManyToManyField(Spieler, through='WurfbildSessionSpieler')
     erstellt_am = models.DateTimeField(auto_now_add=True)
+    torwart_verein = models.ForeignKey(Verein, on_delete=models.SET_NULL, null=True, blank=True, related_name='torwart_sessions')
+    torwart_team = models.ForeignKey(Team, on_delete=models.SET_NULL, null=True, blank=True, related_name='torwart_sessions')
 
     def __str__(self):
         if self.name:
@@ -68,6 +70,7 @@ class Wurf(models.Model):
     x = models.DecimalField(max_digits=4, decimal_places=2)  # 0.00 - 3.00
     y = models.DecimalField(max_digits=4, decimal_places=2)  # 0.00 - 2.00
     erstellt_am = models.DateTimeField(auto_now_add=True)
+    torwart = models.ForeignKey(Spieler, on_delete=models.SET_NULL, null=True, blank=True, related_name='torwart_wuerfe')
 
     def __str__(self):
         status = "Treffer" if self.treffer else "Fehlschuss"

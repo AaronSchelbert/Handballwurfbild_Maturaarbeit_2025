@@ -4,11 +4,23 @@
 <form method="post">
   {% csrf_token %}
   <div class="mb-3">
+    <strong>Feldspieler auswählen:</strong>
     {% for spieler in spieler_queryset %}
       <div class="form-check">
         <input class="form-check-input" type="checkbox" name="spieler" value="{{ spieler.id }}" id="spieler{{ spieler.id }}">
         <label class="form-check-label" for="spieler{{ spieler.id }}">{{ spieler }}</label>
       </div>
+    {% endfor %}
+  </div>
+  <div class="mb-3">
+    <strong>Torwart auswählen:</strong>
+    {% for torwart in torwart_queryset %}
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="torwart" value="{{ torwart.id }}" id="torwart{{ torwart.id }}">
+        <label class="form-check-label" for="torwart{{ torwart.id }}">{{ torwart }}</label>
+      </div>
+    {% empty %}
+      <div class="text-muted">Kein Torwart im ausgewählten Team.</div>
     {% endfor %}
   </div>
   <button type="submit" class="btn btn-primary">Weiter</button>

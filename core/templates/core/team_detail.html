@@ -16,17 +16,6 @@
   {% endfor %}
 </ul>
 
-<h2>Alle Schüsse (Würfe) aus den Wurfbildern dieses Teams</h2>
-<ul>
-  {% for wurf in alle_wuerfe %}
-    <li>
-      {{ wurf.spieler }} | Trikotnummer: {{ wurf.trikotnummer }} |
-      {% if wurf.treffer %}Treffer{% else %}Fehlschuss{% endif %} bei ({{ wurf.x }}, {{ wurf.y }})
-    </li>
-  {% empty %}
-    <li>Keine Schüsse vorhanden.</li>
-  {% endfor %}
-</ul>
 
 <h2>Schusskarte (alle Schüsse des Teams)</h2>
 <div class="mb-2">
@@ -70,4 +59,15 @@
 </script>
 
 <a href="{% url 'vereins_detail' team.verein.pk %}">← Zurück zum Verein</a>
+<hr>
+<h3>Wurfbilder dieses Teams</h3>
+<ul>
+  {% for session in sessions %}
+    <li>
+      <a href="{% url 'wurfbild_wuerfe' session.id %}">{{ session }}</a>
+    </li>
+  {% empty %}
+    <li>Keine Wurfbilder gefunden.</li>
+  {% endfor %}
+</ul>
 {% endblock %}

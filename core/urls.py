@@ -7,6 +7,7 @@ from .views_wurfbild import (
     WurfbildTrikotnummernView,
     WurfbildWuerfeView,
     WurfbildFertigView,
+    wurfbild_detail,
 )
 
 urlpatterns = [
@@ -20,4 +21,5 @@ urlpatterns = [
     path('wurfbild/trikotnummern/<int:session_id>/', WurfbildTrikotnummernView.as_view(), name='wurfbild_trikotnummern'),
     path('wurfbild/wuerfe/<int:session_id>/', WurfbildWuerfeView.as_view(), name='wurfbild_wuerfe'),
     path('wurfbild/fertig/<int:session_id>/', WurfbildFertigView.as_view(), name='wurfbild_fertig'),
+    path('wurfbild/detail/<int:pk>/', wurfbild_detail, name='wurfbild_detail'),
 ]

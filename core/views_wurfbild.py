@@ -1,8 +1,31 @@
-
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views import View
 from django import forms
 from .models import Verein, Team, Spieler, WurfbildSession, WurfbildSessionSpieler, Wurf
+
+# Einzelnes Wurfbild anzeigen
+def wurfbild_detail(request, pk):
+    session = get_object_or_404(WurfbildSession, pk=pk)
+    wuerfe = session.wuerfe.all()
+    wuerfe_svg = []
+    for wurf in wuerfe:
+        svg_x = float(wurf.x) / 3 * 300
+        svg_y = float(wurf.y) / 2 * 200
+        wuerfe_svg.append({
+            'svg_x': svg_x,
+            'svg_y': svg_y,
+            'treffer': wurf.treffer,
+            'spieler': wurf.spieler,
+            'trikotnummer': wurf.trikotnummer,
+            'wurfposition': getattr(wurf, 'wurfposition', None),
+            'x': wurf.x,
+            'y': wurf.y,
+        })
+    return render(request, 'core/wurfbild_wuerfe.html', {
+        'session': session,
+        'wuerfe': wuerfe,
+        'wuerfe_svg': wuerfe_svg,
+    })
 
 # Schritt 2b: Trikotnummern für gewählte Spieler erfassen
 class TrikotnummernForm(forms.Form):
@@ -18,24 +41,41 @@ class WurfbildTrikotnummernView(View):
     def get(self, request, session_id):
         session = get_object_or_404(WurfbildSession, id=session_id)
         session_spieler = WurfbildSessionSpieler.objects.filter(session=session)
-        spieler_queryset = Spieler.objects.filter(id__in=session_spieler.values_list('spieler_id', flat=True))
+        torwart_queryset = session.torwart_team.spieler.all() if session.torwart_team else Spieler.objects.none()
+        # Feldspieler: alle Session-Spieler, die nicht im Torwart-Team sind
+        if session.torwart_team:
+            torwart_ids = set(torwart_queryset.values_list('id', flat=True))
+            spieler_queryset = Spieler.objects.filter(id__in=session_spieler.values_list('spieler_id', flat=True)).exclude(id__in=torwart_ids)
+        else:
+            spieler_queryset = Spieler.objects.filter(id__in=session_spieler.values_list('spieler_id', flat=True))
         nummern = {str(ss.spieler.id): ss.trikotnummer for ss in session_spieler}
-        form = TrikotnummernForm(spieler_queryset=spieler_queryset, nummern=nummern)
-        return render(request, 'core/wurfbild_trikotnummern.html', {'form': form, 'session': session, 'spieler_queryset': spieler_queryset})
+        form = TrikotnummernForm(spieler_queryset=list(spieler_queryset) + list(torwart_queryset), nummern=nummern)
+        return render(request, 'core/wurfbild_trikotnummern.html', {
+            'form': form,
+            'session': session,
+            'spieler_queryset': spieler_queryset,
+            'torwart_queryset': torwart_queryset,
+        })
 
     def post(self, request, session_id):
         session = get_object_or_404(WurfbildSession, id=session_id)
         session_spieler = WurfbildSessionSpieler.objects.filter(session=session)
         spieler_queryset = Spieler.objects.filter(id__in=session_spieler.values_list('spieler_id', flat=True))
-        form = TrikotnummernForm(request.POST, spieler_queryset=spieler_queryset)
+        torwart_queryset = session.torwart_team.spieler.all() if session.torwart_team else Spieler.objects.none()
+        form = TrikotnummernForm(request.POST, spieler_queryset=spieler_queryset | torwart_queryset)
         if form.is_valid():
-            for spieler in spieler_queryset:
+            for spieler in spieler_queryset | torwart_queryset:
                 nummer = form.cleaned_data.get(f'trikotnummer_{spieler.id}', None)
                 ssp, _ = WurfbildSessionSpieler.objects.get_or_create(session=session, spieler=spieler)
                 ssp.trikotnummer = nummer
                 ssp.save()
             return redirect('wurfbild_wuerfe', session_id=session.id)
-        return render(request, 'core/wurfbild_trikotnummern.html', {'form': form, 'session': session, 'spieler_queryset': spieler_queryset})
+        return render(request, 'core/wurfbild_trikotnummern.html', {
+            'form': form,
+            'session': session,
+            'spieler_queryset': spieler_queryset,
+            'torwart_queryset': torwart_queryset,
+        })
 
 
 # Schritt 1: Verein und Team wählen
@@ -44,22 +84,33 @@ class VereinTeamForm(forms.Form):
     datum = forms.DateField(label="Datum", required=False, widget=forms.DateInput(attrs={'type': 'date'}))
     verein = forms.ModelChoiceField(queryset=Verein.objects.all(), label="Verein")
     team = forms.ModelChoiceField(queryset=Team.objects.none(), label="Team")
+    torwart_verein = forms.ModelChoiceField(queryset=Verein.objects.all(), label="Verein des Torwarts")
+    torwart_team = forms.ModelChoiceField(queryset=Team.objects.none(), label="Team des Torwarts", required=False)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Wenn POST: Teams für gewählten Verein anzeigen
-        if 'verein' in self.data:
+        verein_id = self.data.get('verein') or self.initial.get('verein')
+        torwart_verein_id = self.data.get('torwart_verein') or self.initial.get('torwart_verein')
+        # Feldspieler-Team Auswahl
+        if verein_id:
             try:
-                verein_id = int(self.data.get('verein'))
-                self.fields['team'].queryset = Team.objects.filter(verein_id=verein_id)
+                verein_id = int(verein_id)
+                teams = Team.objects.filter(verein_id=verein_id)
+                self.fields['team'].queryset = teams
             except (ValueError, TypeError):
                 self.fields['team'].queryset = Team.objects.none()
-        # Wenn GET: Teams für ersten Verein anzeigen (falls vorhanden)
-        elif self.fields['verein'].queryset.exists():
-            erster_verein = self.fields['verein'].queryset.first()
-            self.fields['team'].queryset = Team.objects.filter(verein=erster_verein)
         else:
             self.fields['team'].queryset = Team.objects.none()
+        # Torwart-Team Auswahl
+        if torwart_verein_id:
+            try:
+                torwart_verein_id = int(torwart_verein_id)
+                torwart_teams = Team.objects.filter(verein_id=torwart_verein_id)
+                self.fields['torwart_team'].queryset = torwart_teams
+            except (ValueError, TypeError):
+                self.fields['torwart_team'].queryset = Team.objects.none()
+        else:
+            self.fields['torwart_team'].queryset = Team.objects.none()
 
 # Schritt 2: Spieler auswählen und temporäre Nummern vergeben
 
@@ -98,7 +149,14 @@ class WurfbildStartView(View):
             team = form.cleaned_data['team']
             name = form.cleaned_data.get('name', "")
             datum = form.cleaned_data.get('datum', None)
-            session = WurfbildSession.objects.create(verein=verein, team=team, name=name, datum=datum)
+            torwart_team = form.cleaned_data.get('torwart_team', None)
+            session = WurfbildSession.objects.create(
+                verein=verein,
+                team=team,
+                name=name,
+                datum=datum,
+                torwart_team=torwart_team
+            )
             return redirect('wurfbild_spieler', session_id=session.id)
         return render(request, 'core/wurfbild_start.html', {'form': form})
 
@@ -107,24 +165,45 @@ class WurfbildSpielerView(View):
     def get(self, request, session_id):
         session = get_object_or_404(WurfbildSession, id=session_id)
         spieler_queryset = session.team.spieler.all()
-        # Nur Spieler-Auswahl, keine Nummern
-        return render(request, 'core/wurfbild_spieler.html', {'spieler_queryset': spieler_queryset, 'session': session})
+        # Torwart-Auswahl: Spieler aus torwart_team
+        torwart_queryset = session.torwart_team.spieler.all() if session.torwart_team else Spieler.objects.none()
+        return render(request, 'core/wurfbild_spieler.html', {
+            'spieler_queryset': spieler_queryset,
+            'torwart_queryset': torwart_queryset,
+            'session': session
+        })
 
     def post(self, request, session_id):
         session = get_object_or_404(WurfbildSession, id=session_id)
         spieler_queryset = session.team.spieler.all()
+        torwart_queryset = session.torwart_team.spieler.all() if session.torwart_team else Spieler.objects.none()
         # Spieler, die ausgewählt wurden
         selected_ids = request.POST.getlist('spieler')
+        torwart_ids = request.POST.getlist('torwart')
         for spieler in spieler_queryset:
             if str(spieler.id) in selected_ids:
                 WurfbildSessionSpieler.objects.get_or_create(session=session, spieler=spieler)
+        for torwart in torwart_queryset:
+            if str(torwart.id) in torwart_ids:
+                WurfbildSessionSpieler.objects.get_or_create(session=session, spieler=torwart)
         return redirect('wurfbild_trikotnummern', session_id=session.id)
 
 class WurfbildWuerfeView(View):
     def get(self, request, session_id):
         session = get_object_or_404(WurfbildSession, id=session_id)
         session_spieler = WurfbildSessionSpieler.objects.filter(session=session)
-        spieler_queryset = Spieler.objects.filter(id__in=session_spieler.values_list('spieler_id', flat=True))
+        torwart_queryset = session.torwart_team.spieler.all() if session.torwart_team else Spieler.objects.none()
+        torwart_ids = set(torwart_queryset.values_list('id', flat=True))
+        # Werfer nach Trikotnummer sortieren
+        # Werfer QuerySet nach Trikotnummer sortieren (None am Ende)
+        from django.db.models import Case, When, Value, IntegerField
+        trikotnummern = {ssp.spieler.id: ssp.trikotnummer for ssp in session_spieler}
+        whens = [When(id=pk, then=Value(num if num is not None else 999)) for pk, num in trikotnummern.items()]
+        spieler_queryset = Spieler.objects.filter(id__in=session_spieler.values_list('spieler_id', flat=True)).exclude(id__in=torwart_ids)
+        spieler_queryset = spieler_queryset.annotate(
+            sort_num=Case(*whens, default=Value(999), output_field=IntegerField())
+        ).order_by('sort_num')
+        current_torwart_id = request.session.get(f'torwart_{session_id}', None)
         # Build a dict: {spieler_id: trikotnummer}
         trikotnummern = {ssp.spieler.id: ssp.trikotnummer for ssp in session_spieler}
         form = WurfForm(spieler_queryset=spieler_queryset)
@@ -149,13 +228,21 @@ class WurfbildWuerfeView(View):
             'wuerfe': wuerfe,
             'wuerfe_svg': wuerfe_svg,
             'trikotnummern': trikotnummern,
+            'torwart_queryset': torwart_queryset,
+            'current_torwart_id': current_torwart_id,
         })
 
     def post(self, request, session_id):
         session = get_object_or_404(WurfbildSession, id=session_id)
         session_spieler = WurfbildSessionSpieler.objects.filter(session=session)
         spieler_queryset = Spieler.objects.filter(id__in=session_spieler.values_list('spieler_id', flat=True))
+        torwart_queryset = session.torwart_team.spieler.all() if session.torwart_team else Spieler.objects.none()
         form = WurfForm(request.POST, spieler_queryset=spieler_queryset)
+        # Torwart-Wechsel
+        if 'set_torwart' in request.POST:
+            torwart_id = request.POST.get('torwart_select')
+            request.session[f'torwart_{session_id}'] = torwart_id
+            return redirect('wurfbild_wuerfe', session_id=session.id)
         if 'add_more' in request.POST:
             if form.is_valid():
                 spieler = form.cleaned_data['spieler']
@@ -173,7 +260,24 @@ class WurfbildWuerfeView(View):
                     treffer = False
                 else:
                     treffer = form.cleaned_data['treffer'] == 'True' or form.cleaned_data['treffer'] is True
-                Wurf.objects.create(session=session, spieler=spieler, trikotnummer=trikotnummer, wurfposition=wurfposition, treffer=treffer, x=x, y=y)
+                # Aktuellen Torwart aus der Session holen
+                torwart_id = request.session.get(f'torwart_{session_id}', None)
+                torwart_obj = None
+                if torwart_id:
+                    try:
+                        torwart_obj = Spieler.objects.get(id=torwart_id)
+                    except Spieler.DoesNotExist:
+                        torwart_obj = None
+                Wurf.objects.create(
+                    session=session,
+                    spieler=spieler,
+                    trikotnummer=trikotnummer,
+                    wurfposition=wurfposition,
+                    treffer=treffer,
+                    x=x,
+                    y=y,
+                    torwart=torwart_obj
+                )
                 return redirect('wurfbild_wuerfe', session_id=session.id)
         elif 'abschliessen' in request.POST:
             return redirect('wurfbild_fertig', session_id=session.id)
@@ -195,7 +299,9 @@ class WurfbildWuerfeView(View):
             'form': form,
             'session': session,
             'wuerfe': wuerfe,
-            'wuerfe_svg': wuerfe_svg
+            'wuerfe_svg': wuerfe_svg,
+            'torwart_queryset': torwart_queryset,
+            'current_torwart_id': request.session.get(f'torwart_{session_id}', None),
         })
 
 class WurfbildFertigView(View):
