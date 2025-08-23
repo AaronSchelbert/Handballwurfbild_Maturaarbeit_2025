@@ -1,5 +1,40 @@
+from django.views.decorators.csrf import csrf_exempt
+import json
+# AJAX-View: Mehrere Spieler zu Verein hinzufügen
+@csrf_exempt
+def ajax_add_spieler(request):
+    if request.method == 'POST':
+        data = json.loads(request.body)
+        verein_id = data.get('verein_id')
+        namen = data.get('namen', [])
+        try:
+            verein = Verein.objects.get(id=verein_id)
+        except Verein.DoesNotExist:
+            return JsonResponse({'success': False, 'message': 'Verein nicht gefunden.'})
+        hinzugefügt = 0
+        for name in namen:
+            name = name.strip()
+            if name:
+                verein.spieler_set.create(name=name)
+                hinzugefügt += 1
+        return JsonResponse({'success': True, 'message': f'{hinzugefügt} Spieler hinzugefügt.'})
+    return JsonResponse({'success': False, 'message': 'Ungültige Anfrage.'})
+from django.http import JsonResponse
+# AJAX-View für Torwart-Team-Liste
+def ajax_torwart_teams(request):
+    verein_id = request.GET.get('verein_id')
+    teams = []
+    if verein_id:
+        try:
+            verein_id = int(verein_id)
+            teams_qs = Team.objects.filter(verein_id=verein_id)
+            teams = [{'id': t.id, 'name': str(t)} for t in teams_qs]
+        except (ValueError, TypeError):
+            pass
+    return JsonResponse({'teams': teams})
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views import View
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django import forms
 from .models import Verein, Team, Spieler, WurfbildSession, WurfbildSessionSpieler, Wurf
 
@@ -188,7 +223,7 @@ class WurfbildSpielerView(View):
                 WurfbildSessionSpieler.objects.get_or_create(session=session, spieler=torwart)
         return redirect('wurfbild_trikotnummern', session_id=session.id)
 
-class WurfbildWuerfeView(View):
+class WurfbildWuerfeView(LoginRequiredMixin, View):
     def get(self, request, session_id):
         session = get_object_or_404(WurfbildSession, id=session_id)
         session_spieler = WurfbildSessionSpieler.objects.filter(session=session)

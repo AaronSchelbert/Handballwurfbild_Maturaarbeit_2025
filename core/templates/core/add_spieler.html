@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Mehrere Spieler zu Verein hinzufügen</h2>
+<form id="add-players-form">
+  <label for="verein">Verein:</label>
+  <select id="verein" name="verein">
+    {% for verein in vereine %}
+      <option value="{{ verein.id }}">{{ verein.name }}</option>
+    {% endfor %}
+  </select>
+  <div id="spieler-fields">
+    <input type="text" name="spieler" placeholder="Spielername">
+  </div>
+  <button type="button" id="add-field">+ weiteres Feld</button>
+  <button type="submit">Spieler hinzufügen</button>
+</form>
+<div id="result"></div>
+<script>
+  document.getElementById('add-field').addEventListener('click', function() {
+    var div = document.createElement('div');
+    div.innerHTML = '<input type="text" name="spieler" placeholder="Spielername">';
+    document.getElementById('spieler-fields').appendChild(div);
+  });
+  document.getElementById('add-players-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var vereinId = document.getElementById('verein').value;
+    var spielerInputs = document.querySelectorAll('input[name="spieler"]');
+    var namen = Array.from(spielerInputs).map(i => i.value).filter(n => n.trim() !== '');
+    fetch('/ajax/add_spieler/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify({verein_id: vereinId, namen: namen})
+    })
+    .then(response => response.json())
+    .then(data => {
+      document.getElementById('result').innerText = data.message;
+      if (data.success) {
+        document.getElementById('spieler-fields').innerHTML = '<input type="text" name="spieler" placeholder="Spielername">';
+      }
+    });
+  });
+</script>
+{% endblock %}

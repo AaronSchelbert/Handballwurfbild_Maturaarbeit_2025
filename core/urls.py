@@ -1,6 +1,7 @@
 # Wurfbild-Feature URLs
 from django.urls import path
 from . import views
+from . import views_wurfbild
 from .views_wurfbild import (
     WurfbildStartView,
     WurfbildSpielerView,
@@ -22,4 +23,7 @@ urlpatterns = [
     path('wurfbild/wuerfe/<int:session_id>/', WurfbildWuerfeView.as_view(), name='wurfbild_wuerfe'),
     path('wurfbild/fertig/<int:session_id>/', WurfbildFertigView.as_view(), name='wurfbild_fertig'),
     path('wurfbild/detail/<int:pk>/', wurfbild_detail, name='wurfbild_detail'),
+    path('ajax/torwart_teams/', views_wurfbild.ajax_torwart_teams, name='ajax_torwart_teams'),
+    path('ajax/add_spieler/', views_wurfbild.ajax_add_spieler, name='ajax_add_spieler'),
+    path('verein/add_spieler/', views.add_spieler_view, name='add_spieler_view'),
 ]

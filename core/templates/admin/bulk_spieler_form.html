@@ -1,0 +1,24 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<h1>Mehrere Spieler erstellen</h1>
+<form method="post" id="bulk-spieler-form">{% csrf_token %}
+  <p>{{ form.team.label_tag }} {{ form.team }}</p>
+  <div id="spieler-fields">
+    <div class="spieler-row">
+      <input type="text" name="vorname" placeholder="Vorname">
+      <input type="text" name="nachname" placeholder="Nachname">
+    </div>
+  </div>
+  <button type="button" id="add-spieler">+ weiterer Spieler</button>
+  <button type="submit">Spieler erstellen</button>
+</form>
+<script>
+document.getElementById('add-spieler').addEventListener('click', function() {
+  var div = document.createElement('div');
+  div.className = 'spieler-row';
+  div.innerHTML = '<input type="text" name="vorname" placeholder="Vorname"> <input type="text" name="nachname" placeholder="Nachname">';
+  document.getElementById('spieler-fields').appendChild(div);
+});
+</script>
+<p><b>Hinweis:</b> Alle Spieler werden dem gewählten Team zugeordnet.</p>
+{% endblock %}

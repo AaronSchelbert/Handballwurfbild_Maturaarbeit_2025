@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
 <h2>Wurfbild starten</h2>
+<p>Angemeldet als: <strong>{{ request.user.username }}</strong></p>
 <form method="post" id="start-form">
   {% csrf_token %}
   <p>{{ form.name.label_tag }} {{ form.name }}</p>
@@ -12,15 +13,22 @@
   <hr>
   <h4>Torwarte</h4>
   <p>{{ form.torwart_verein.label_tag }} {{ form.torwart_verein }}</p>
-  <p>{{ form.torwart_team.label_tag }} {{ form.torwart_team }}</p>
+  <p>{{ form.torwart_team.label_tag }} <select id="id_torwart_team" name="torwart_team">{% for team in form.fields.torwart_team.queryset %}<option value="{{ team.id }}" {% if form.initial.torwart_team == team.id %}selected{% endif %}>{{ team }}</option>{% endfor %}</select></p>
   <script>
-    // Verein-Auswahl: Zeigt erst Team-Auswahl, wenn Verein gewählt
-    document.getElementById('id_verein').addEventListener('change', function() {
-      document.getElementById('start-form').submit();
-    });
-    // Torwart-Team-Auswahl: Zeigt erst gegnerischen Torwart, wenn Torwart-Team gewählt
-    document.getElementById('id_torwart_team').addEventListener('change', function() {
-      document.getElementById('start-form').submit();
+    document.getElementById('id_torwart_verein').addEventListener('change', function() {
+      var vereinId = this.value;
+      fetch('/ajax/torwart_teams/?verein_id=' + vereinId)
+        .then(response => response.json())
+        .then(data => {
+          var select = document.getElementById('id_torwart_team');
+          select.innerHTML = '';
+          data.teams.forEach(function(team) {
+            var option = document.createElement('option');
+            option.value = team.id;
+            option.text = team.name;
+            select.appendChild(option);
+          });
+        });
     });
   </script>
   <button type="submit">Weiter</button>

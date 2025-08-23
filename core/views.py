@@ -1,3 +1,6 @@
+def add_spieler_view(request):
+    vereine = Verein.objects.all()
+    return render(request, 'core/add_spieler.html', {'vereine': vereine})
 from django.shortcuts import render, get_object_or_404, redirect
 from .models import Verein, Spieler, Team, WurfbildSession, Wurf
 
