@@ -1,7 +1,6 @@
 {% extends 'base.html' %}
 {% block content %}
 <h2>Wurfbild starten</h2>
-<p>Angemeldet als: <strong>{{ request.user.username }}</strong></p>
 <form method="post" id="start-form">
   {% csrf_token %}
   <p>{{ form.name.label_tag }} {{ form.name }}</p>

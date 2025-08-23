@@ -7,7 +7,8 @@
     <strong>Feldspieler auswählen:</strong>
     {% for spieler in spieler_queryset %}
       <div class="form-check">
-        <input class="form-check-input" type="checkbox" name="spieler" value="{{ spieler.id }}" id="spieler{{ spieler.id }}">
+        <input class="form-check-input" type="checkbox" name="spieler" value="{{ spieler.id }}" id="spieler{{ spieler.id }}"
+        {% if spieler.id in selected_spieler_ids %}checked{% endif %}>
         <label class="form-check-label" for="spieler{{ spieler.id }}">{{ spieler }}</label>
       </div>
     {% endfor %}
@@ -16,7 +17,8 @@
     <strong>Torwart auswählen:</strong>
     {% for torwart in torwart_queryset %}
       <div class="form-check">
-        <input class="form-check-input" type="checkbox" name="torwart" value="{{ torwart.id }}" id="torwart{{ torwart.id }}">
+        <input class="form-check-input" type="checkbox" name="torwart" value="{{ torwart.id }}" id="torwart{{ torwart.id }}"
+        {% if torwart.id in selected_spieler_ids %}checked{% endif %}>
         <label class="form-check-label" for="torwart{{ torwart.id }}">{{ torwart }}</label>
       </div>
     {% empty %}

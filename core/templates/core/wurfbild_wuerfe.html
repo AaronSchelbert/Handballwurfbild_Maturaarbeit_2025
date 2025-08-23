@@ -143,7 +143,7 @@
       <strong>Nur Würfe folgender Spieler anzeigen:</strong><br>
       {% for spieler in form.fields.spieler.queryset %}
         <label class="form-check-label me-3">
-          <input type="checkbox" class="spieler-filter" value="{{ spieler.id }}" checked>
+          <input type="checkbox" class="spieler-filter" value="{{ spieler.id }}">
           {{ spieler }}
           {% if trikotnummern|get_item:spieler.id %}
             <span class="badge bg-secondary ms-1">#{{ trikotnummern|get_item:spieler.id }}</span>
@@ -182,8 +182,39 @@
         });
       }
       filterCheckboxes.forEach(cb => cb.addEventListener('change', updateDots));
-      // Initial
-      updateDots();
+  // Initial: all checkboxes unchecked
+  filterCheckboxes.forEach(cb => cb.checked = false);
+  updateDots();
+    </script>
+    <hr>
+    <button type="button" class="btn btn-outline-secondary mb-2" id="toggle-textform-btn" onclick="toggleTextform()">Textform ausblenden</button>
+    <div id="textform-section">
+      <h5>Bisherige Schüsse (Textform)</h5>
+      <ul class="list-group mb-3">
+        {% for wurf in wuerfe %}
+          <li class="list-group-item">
+            <strong>{{ wurf.spieler }}</strong>
+            {% if wurf.trikotnummer %} (#{{ wurf.trikotnummer }}){% endif %}
+            {% if wurf.torwart %} gegen <span class="text-primary">{{ wurf.torwart }}</span>{% endif %}
+            — <span class="text-muted">{{ wurf.wurfposition|title }}</span>
+            — <span class="fw-bold">{{ wurf.x }}, {{ wurf.y }}</span>
+            — <span class="badge {% if wurf.treffer %}bg-success{% else %}bg-danger{% endif %}">{% if wurf.treffer %}Treffer{% else %}Fehlschuss{% endif %}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+    <script>
+      function toggleTextform() {
+        const section = document.getElementById('textform-section');
+        const btn = document.getElementById('toggle-textform-btn');
+        if (section.style.display === 'none') {
+          section.style.display = '';
+          btn.textContent = 'Textform ausblenden';
+        } else {
+          section.style.display = 'none';
+          btn.textContent = 'Textform einblenden';
+        }
+      }
     </script>
   {% else %}
     <div class="text-muted">Noch keine Würfe zum Anzeigen.</div>
