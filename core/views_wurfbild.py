@@ -1,3 +1,13 @@
+# Delete a Wurf (shot) by ID and redirect back to shot entry
+from django.views.decorators.http import require_POST
+from django.urls import reverse
+from django.http import HttpResponseRedirect
+
+@require_POST
+def wurf_delete(request, wurf_id, session_id):
+    wurf = get_object_or_404(Wurf, id=wurf_id)
+    wurf.delete()
+    return HttpResponseRedirect(reverse('wurfbild_wuerfe', args=[session_id]))
 from django.views.decorators.csrf import csrf_exempt
 import json
 # AJAX-View: Mehrere Spieler zu Verein hinzufügen

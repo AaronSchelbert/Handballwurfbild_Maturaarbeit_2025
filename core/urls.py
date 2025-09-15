@@ -26,4 +26,5 @@ urlpatterns = [
     path('ajax/torwart_teams/', views_wurfbild.ajax_torwart_teams, name='ajax_torwart_teams'),
     path('ajax/add_spieler/', views_wurfbild.ajax_add_spieler, name='ajax_add_spieler'),
     path('verein/add_spieler/', views.add_spieler_view, name='add_spieler_view'),
+    path('wurfbild/wurf_delete/<int:wurf_id>/<int:session_id>/', views_wurfbild.wurf_delete, name='wurf_delete'),
 ]

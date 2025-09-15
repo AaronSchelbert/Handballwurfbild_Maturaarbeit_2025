@@ -130,7 +130,6 @@
     {# entfernt: zweites, nicht genutztes SVG-Koordinatensystem #}
   </div>
   <button type="submit" name="add_more" class="btn btn-primary">Wurf speichern & weiteren hinzufügen</button>
-  <button type="submit" name="abschliessen" class="btn btn-success">Wurfbild abschließen</button>
 </form>
 
 
@@ -141,6 +140,8 @@
   {% if wuerfe_svg %}
     <div class="mb-2">
       <strong>Nur Würfe folgender Spieler anzeigen:</strong><br>
+      <button type="button" class="btn btn-sm btn-outline-primary me-2" id="toggle-all-btn" onclick="toggleAllSpieler(true)">Alle auswählen</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary me-2" onclick="toggleAllSpieler(false)">Alle abwählen</button>
       {% for spieler in form.fields.spieler.queryset %}
         <label class="form-check-label me-3">
           <input type="checkbox" class="spieler-filter" value="{{ spieler.id }}">
@@ -181,10 +182,14 @@
           }
         });
       }
+      function toggleAllSpieler(state) {
+        filterCheckboxes.forEach(cb => cb.checked = state);
+        updateDots();
+      }
       filterCheckboxes.forEach(cb => cb.addEventListener('change', updateDots));
-  // Initial: all checkboxes unchecked
-  filterCheckboxes.forEach(cb => cb.checked = false);
-  updateDots();
+      // Initial: all checkboxes unchecked
+      filterCheckboxes.forEach(cb => cb.checked = false);
+      updateDots();
     </script>
     <hr>
     <button type="button" class="btn btn-outline-secondary mb-2" id="toggle-textform-btn" onclick="toggleTextform()">Textform ausblenden</button>
@@ -192,13 +197,19 @@
       <h5>Bisherige Schüsse (Textform)</h5>
       <ul class="list-group mb-3">
         {% for wurf in wuerfe %}
-          <li class="list-group-item">
-            <strong>{{ wurf.spieler }}</strong>
-            {% if wurf.trikotnummer %} (#{{ wurf.trikotnummer }}){% endif %}
-            {% if wurf.torwart %} gegen <span class="text-primary">{{ wurf.torwart }}</span>{% endif %}
-            — <span class="text-muted">{{ wurf.wurfposition|title }}</span>
-            — <span class="fw-bold">{{ wurf.x }}, {{ wurf.y }}</span>
-            — <span class="badge {% if wurf.treffer %}bg-success{% else %}bg-danger{% endif %}">{% if wurf.treffer %}Treffer{% else %}Fehlschuss{% endif %}</span>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>
+              <strong>{{ wurf.spieler }}</strong>
+              {% if wurf.trikotnummer %} (#{{ wurf.trikotnummer }}){% endif %}
+              {% if wurf.torwart %} gegen <span class="text-primary">{{ wurf.torwart }}</span>{% endif %}
+              — <span class="text-muted">{{ wurf.wurfposition|title }}</span>
+              — <span class="fw-bold">{{ wurf.x }}, {{ wurf.y }}</span>
+              — <span class="badge {% if wurf.treffer %}bg-success{% else %}bg-danger{% endif %}">{% if wurf.treffer %}Treffer{% else %}Fehlschuss{% endif %}</span>
+            </span>
+            <form method="post" action="{% url 'wurf_delete' wurf.id session.id %}" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Wurf wirklich löschen?');">Löschen</button>
+            </form>
           </li>
         {% endfor %}
       </ul>
